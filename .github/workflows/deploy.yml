@@ -1,0 +1,59 @@
+# Copy to .github/workflows/deploy.yml in each template.
+# Replace db-cloud-run-test, jonathannevarez-sc, {{GCP_*}} via shop CLI.
+
+name: Deploy
+
+permissions:
+  contents: read
+  id-token: write
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
+
+jobs:
+  deploy-dev:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'dev')
+    uses: jonathannevarez-sc/goldenpath/.github/workflows/deploy.yml@v0.3.7
+    with:
+      service_name: db-cloud-run-test
+      environment: dev
+      gcp_project: gcp-sanbox-learning
+      gcp_region: us-central1
+      artifact_registry_repo: shop-services
+      goldenpath_org: jonathannevarez-sc
+      goldenpath_version: v0.3.7
+      app_runtime: python
+      health_check_path: /api/health
+    secrets:
+      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
+      GCP_WIF_SERVICE_ACCOUNT: ${{ secrets.GCP_WIF_SERVICE_ACCOUNT }}
+      GOLDENPATH_MODULE_TOKEN: ${{ secrets.GOLDENPATH_MODULE_TOKEN }}
+
+  deploy-prod:
+    if: github.event_name == 'workflow_dispatch' && inputs.environment == 'prod'
+    uses: jonathannevarez-sc/goldenpath/.github/workflows/deploy.yml@v0.3.7
+    with:
+      service_name: db-cloud-run-test
+      environment: prod
+      gcp_project: gcp-sanbox-learning
+      gcp_region: us-central1
+      artifact_registry_repo: shop-services
+      goldenpath_org: jonathannevarez-sc
+      goldenpath_version: v0.3.7
+      app_runtime: python
+      health_check_path: /api/health
+    secrets:
+      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER_PROD }}
+      GCP_WIF_SERVICE_ACCOUNT: ${{ secrets.GCP_WIF_SERVICE_ACCOUNT_PROD }}
+      GOLDENPATH_MODULE_TOKEN: ${{ secrets.GOLDENPATH_MODULE_TOKEN }}
